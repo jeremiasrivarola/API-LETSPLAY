@@ -1,0 +1,9 @@
+# Dependências
+node_modules/
+
+# Credenciais da base de dados
+.env
+
+# Cliente gerado pelo Prisma
+generated/
+src/generated/

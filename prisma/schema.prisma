@@ -1,0 +1,151 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model anuncio {
+  id_anuncio              Int                    @id @default(autoincrement())
+  id_criador              Int
+  id_categoria            Int
+  descricao               String
+  data                    DateTime               @db.Timestamptz(6)
+  id_local                Int
+  numero_participantes    Int
+  id_estado               Int
+  data_criacao            DateTime               @default(now()) @db.Timestamptz(6)
+  data_ultima_atualizacao DateTime               @default(now()) @db.Timestamptz(6)
+  categoria               categoria              @relation(fields: [id_categoria], references: [id_categoria], onDelete: NoAction, onUpdate: NoAction, map: "fk_anuncio_categoria")
+  utilizador              utilizador             @relation(fields: [id_criador], references: [id_utilizador], onDelete: NoAction, onUpdate: NoAction, map: "fk_anuncio_criador")
+  estado                  estado                 @relation(fields: [id_estado], references: [id_estado], onDelete: NoAction, onUpdate: NoAction, map: "fk_anuncio_estado")
+  local                   local                  @relation(fields: [id_local], references: [id_local], onDelete: NoAction, onUpdate: NoAction, map: "fk_anuncio_local")
+  denuncia                denuncia[]
+  mensagem                mensagem[]
+  pedidos_participacao    pedidos_participacao[]
+}
+
+model categoria {
+  id_categoria  Int        @id @default(autoincrement())
+  nome          String     @db.VarChar(100)
+  descricao     String?
+  id_modalidade Int
+  anuncio       anuncio[]
+  modalidade    modalidade @relation(fields: [id_modalidade], references: [id_modalidade], onDelete: NoAction, onUpdate: NoAction, map: "fk_categoria_modalidade")
+
+  @@unique([id_modalidade, nome], map: "uq_categoria_modalidade")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model denuncia {
+  id_denuncia                                      Int         @id @default(autoincrement())
+  id_denunciante                                   Int
+  id_anuncio                                       Int
+  motivo                                           String
+  id_estado                                        Int
+  motivo_decisao                                   String?
+  data_denuncia                                    DateTime    @default(now()) @db.Timestamptz(6)
+  id_administrador                                 Int?
+  data_decisao                                     DateTime?   @db.Timestamptz(6)
+  utilizador_denuncia_id_administradorToutilizador utilizador? @relation("denuncia_id_administradorToutilizador", fields: [id_administrador], references: [id_utilizador], onDelete: NoAction, onUpdate: NoAction, map: "fk_denuncia_administrador")
+  anuncio                                          anuncio     @relation(fields: [id_anuncio], references: [id_anuncio], onDelete: NoAction, onUpdate: NoAction, map: "fk_denuncia_anuncio")
+  utilizador_denuncia_id_denuncianteToutilizador   utilizador  @relation("denuncia_id_denuncianteToutilizador", fields: [id_denunciante], references: [id_utilizador], onDelete: NoAction, onUpdate: NoAction, map: "fk_denuncia_denunciante")
+  estado                                           estado      @relation(fields: [id_estado], references: [id_estado], onDelete: NoAction, onUpdate: NoAction, map: "fk_denuncia_estado")
+}
+
+model estado {
+  id_estado            Int                    @id @default(autoincrement())
+  tipo                 String                 @unique @db.VarChar(30)
+  anuncio              anuncio[]
+  denuncia             denuncia[]
+  pedido_criador       pedido_criador[]
+  pedidos_participacao pedidos_participacao[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model local {
+  id_local Int       @id @default(autoincrement())
+  nome     String    @db.VarChar(200)
+  altitude Decimal?  @db.Decimal(10, 2)
+  latitude Decimal?  @db.Decimal(9, 6)
+  anuncio  anuncio[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model mensagem {
+  id_mensagem                                     Int        @id @default(autoincrement())
+  id_remetente                                    Int
+  id_destinatario                                 Int
+  id_anuncio                                      Int?
+  conteudo                                        String
+  data_envio                                      DateTime   @default(now()) @db.Timestamptz(6)
+  lida_em                                         DateTime?  @db.Timestamptz(6)
+  anuncio                                         anuncio?   @relation(fields: [id_anuncio], references: [id_anuncio], onUpdate: NoAction, map: "fk_mensagem_anuncio")
+  utilizador_mensagem_id_destinatarioToutilizador utilizador @relation("mensagem_id_destinatarioToutilizador", fields: [id_destinatario], references: [id_utilizador], onDelete: NoAction, onUpdate: NoAction, map: "fk_mensagem_destinatario")
+  utilizador_mensagem_id_remetenteToutilizador    utilizador @relation("mensagem_id_remetenteToutilizador", fields: [id_remetente], references: [id_utilizador], onDelete: NoAction, onUpdate: NoAction, map: "fk_mensagem_remetente")
+
+  @@index([id_anuncio], map: "idx_mensagem_anuncio")
+  @@index([id_destinatario, data_envio(sort: Desc)], map: "idx_mensagem_destinatario_data")
+  @@index([id_remetente, data_envio(sort: Desc)], map: "idx_mensagem_remetente_data")
+}
+
+model modalidade {
+  id_modalidade Int         @id @default(autoincrement())
+  nome          String      @unique @db.VarChar(100)
+  descricao     String?
+  categoria     categoria[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model pedido_criador {
+  id_pedido                                              Int         @id @default(autoincrement())
+  id_utilizador                                          Int
+  id_administrador                                       Int?
+  id_estado                                              Int
+  data_pedido                                            DateTime    @default(now()) @db.Timestamptz(6)
+  data_decisao                                           DateTime?   @db.Timestamptz(6)
+  utilizador_pedido_criador_id_administradorToutilizador utilizador? @relation("pedido_criador_id_administradorToutilizador", fields: [id_administrador], references: [id_utilizador], onDelete: NoAction, onUpdate: NoAction, map: "fk_pedido_criador_administrador")
+  estado                                                 estado      @relation(fields: [id_estado], references: [id_estado], onDelete: NoAction, onUpdate: NoAction, map: "fk_pedido_criador_estado")
+  utilizador_pedido_criador_id_utilizadorToutilizador    utilizador  @relation("pedido_criador_id_utilizadorToutilizador", fields: [id_utilizador], references: [id_utilizador], onDelete: NoAction, onUpdate: NoAction, map: "fk_pedido_criador_utilizador")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model pedidos_participacao {
+  id_participacao Int        @id @default(autoincrement())
+  id_utilizador   Int
+  id_anuncio      Int
+  id_estado       Int
+  data_pedido     DateTime   @default(now()) @db.Timestamptz(6)
+  data_resposta   DateTime?  @db.Timestamptz(6)
+  anuncio         anuncio    @relation(fields: [id_anuncio], references: [id_anuncio], onDelete: NoAction, onUpdate: NoAction, map: "fk_participacao_anuncio")
+  estado          estado     @relation(fields: [id_estado], references: [id_estado], onDelete: NoAction, onUpdate: NoAction, map: "fk_participacao_estado")
+  utilizador      utilizador @relation(fields: [id_utilizador], references: [id_utilizador], onDelete: NoAction, onUpdate: NoAction, map: "fk_participacao_utilizador")
+
+  @@unique([id_utilizador, id_anuncio], map: "uq_participacao_utilizador_anuncio")
+}
+
+model tipo_utilizador {
+  id_tipoutilizador Int          @id @default(autoincrement())
+  tipo              String       @unique @db.VarChar(30)
+  utilizador        utilizador[]
+}
+
+model utilizador {
+  id_utilizador                                              Int                    @id @default(autoincrement())
+  nome                                                       String                 @db.VarChar(150)
+  email                                                      String                 @unique @db.VarChar(254)
+  palavra_passe                                              String                 @db.VarChar(255)
+  id_tipoutilizador                                          Int
+  data_registo                                               DateTime               @default(now()) @db.Timestamptz(6)
+  anuncio                                                    anuncio[]
+  denuncia_denuncia_id_administradorToutilizador             denuncia[]             @relation("denuncia_id_administradorToutilizador")
+  denuncia_denuncia_id_denuncianteToutilizador               denuncia[]             @relation("denuncia_id_denuncianteToutilizador")
+  mensagem_mensagem_id_destinatarioToutilizador              mensagem[]             @relation("mensagem_id_destinatarioToutilizador")
+  mensagem_mensagem_id_remetenteToutilizador                 mensagem[]             @relation("mensagem_id_remetenteToutilizador")
+  pedido_criador_pedido_criador_id_administradorToutilizador pedido_criador[]       @relation("pedido_criador_id_administradorToutilizador")
+  pedido_criador_pedido_criador_id_utilizadorToutilizador    pedido_criador[]       @relation("pedido_criador_id_utilizadorToutilizador")
+  pedidos_participacao                                       pedidos_participacao[]
+  tipo_utilizador                                            tipo_utilizador        @relation(fields: [id_tipoutilizador], references: [id_tipoutilizador], onDelete: NoAction, onUpdate: NoAction, map: "fk_utilizador_tipo")
+}
