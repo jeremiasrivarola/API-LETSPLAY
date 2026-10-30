@@ -2,12 +2,14 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import { prisma } from "./lib/prisma.js";
+import authRoutes from "./routes/auth.routes.js";
 
 const app = express();
 const port = Number(process.env.PORT ?? 3000);
 
 app.use(cors());
 app.use(express.json());
+app.use("/auth", authRoutes);
 
 // Confirmar que o servidor está a funcionar
 app.get("/", (_req, res) => {
